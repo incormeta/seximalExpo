@@ -4,12 +4,13 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { formatBase, formatDecimal, parseBase } from "@/src/seximal/base";
 import { CATEGORIES, NO_PREFIX, PREFIXES, Prefix, Unit, convertValue, supportsPrefixes, unitLabel, unitSymbol } from "@/src/seximal/units";
+import type { TemperatureMode } from "@/src/seximal/hgw/units";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { haptics } from "@/src/utils/haptics";
 
 type Side = "from" | "to";
 type InputBase = 6 | 10;
-type UnitGroup = "Seximal" | "Metric & SI" | "US & Imperial" | "Other";
+type UnitGroup = "Siximal" | "Metric & SI" | "US & Imperial" | "Other";
 
 const IMPERIAL_IDS = new Set([
   "in", "ft", "yd", "mi", "in2", "ft2", "yd2", "acre", "mi2", "floz", "tsp", "tbsp", "cup", "pt", "qt", "gal",
@@ -17,7 +18,7 @@ const IMPERIAL_IDS = new Set([
 ]);
 
 function groupFor(unit: Unit): UnitGroup {
-  if (unit.seximal) return "Seximal";
+  if (unit.seximal) return "Siximal";
   if (IMPERIAL_IDS.has(unit.id)) return "US & Imperial";
   if (["day", "week", "yr", "nmi", "kn", "mach", "g", "atm", "torr", "rpm", "bpm"].includes(unit.id)) return "Other";
   return "Metric & SI";
@@ -41,12 +42,22 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
   const [unitPicker, setUnitPicker] = useState<Side | null>(null);
   const [prefixPicker, setPrefixPicker] = useState<Side | null>(null);
   const [editing, setEditing] = useState(false);
+  const [temperatureMode, setTemperatureMode] = useState<TemperatureMode>("reading");
 
   const fromUnit = category.units.find((u) => u.id === fromUnitId) ?? category.units[0];
   const toUnit = category.units.find((u) => u.id === toUnitId) ?? category.units[1];
   const entered = parseBase(raw || "0", inputBase) ?? 0;
-  const fromValue = inputSide === "from" ? entered : convertValue(entered, toUnit, toPrefix, fromUnit, fromPrefix);
-  const toValue = convertValue(fromValue, fromUnit, fromPrefix, toUnit, toPrefix);
+  let fromValue: number | null = inputSide === "from" ? entered : null;
+  let toValue: number | null = inputSide === "to" ? entered : null;
+  let error = "";
+  try {
+    if (inputSide === "from")
+      toValue = convertValue(entered, fromUnit, fromPrefix, toUnit, toPrefix, temperatureMode);
+    else
+      fromValue = convertValue(entered, toUnit, toPrefix, fromUnit, fromPrefix, temperatureMode);
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : "This conversion is unavailable.";
+  }
 
   useEffect(() => {
     onEditingChange?.(editing);
@@ -71,7 +82,7 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
     const base = preferredBase(side === "from" ? fromUnit : toUnit);
     setInputSide(side);
     setInputBase(base);
-    setRaw(formatBase(value, base, 6));
+    setRaw(value === null ? "" : formatBase(value, base, 10));
     setEditing(true);
   };
 
@@ -102,7 +113,6 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
     setToUnitId(fromUnit.id);
     setFromPrefix(toPrefix);
     setToPrefix(fromPrefix);
-    setRaw(formatBase(inputSide === "from" ? toValue : fromValue, inputBase, 6));
     setInputSide(inputSide === "from" ? "to" : "from");
     haptics.light();
   };
@@ -113,7 +123,7 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
     const value = side === "from" ? fromValue : toValue;
     const active = side === inputSide;
     const primaryBase = active && editing ? inputBase : preferredBase(unit);
-    const displayed = active && editing ? raw || "0" : formatBase(value, primaryBase, 6);
+    const displayed = active && editing ? raw || "0" : value === null ? "—" : formatBase(value, primaryBase, 10);
     return (
       <View style={[styles.valuePanel, active && styles.valuePanelActive]} testID={`convert-${side}-block`}>
         <View style={styles.panelTop}>
@@ -131,10 +141,10 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
         </View>
         <Pressable style={styles.numberButton} onPress={() => startEditing(side)} testID={`convert-${side}-value`}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, active && styles.valueActive]}>{displayed}</Text>
-          <Text style={styles.symbol}>{unitSymbol(unit, prefix)}</Text>
+          <Text style={styles.symbol}>{unit.temperature && temperatureMode === "interval" ? "Δ" : ""}{unitSymbol(unit, prefix)}</Text>
         </Pressable>
         <Text style={styles.altValue} testID={`convert-${side}-alt`}>
-          {primaryBase === 6 ? `${formatDecimal(value, 8)} decimal` : `${formatBase(value, 6, 6)} seximal`}
+          {value === null ? "" : primaryBase === 6 ? `${formatDecimal(value, 8)} decimal` : `${formatBase(value, 6, 10)} siximal`}
         </Text>
       </View>
     );
@@ -149,6 +159,9 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
       </Pressable> : null}
 
       <ScrollView scrollEnabled={!editing} style={styles.scroll} contentContainerStyle={[styles.content, editing && styles.editingContent, { paddingBottom: editing ? spacing.sm : bottomPadding + spacing.lg }]}>
+        {category.id === "temp" ? <Pressable accessibilityRole="button" onPress={() => setTemperatureMode(temperatureMode === "reading" ? "interval" : "reading")} style={styles.prefixButton}>
+          <Text style={styles.prefixButtonText}>{temperatureMode === "reading" ? "Temperature reading" : "Temperature difference"} · Switch</Text>
+        </Pressable> : null}
         {panel("from")}
         <View style={styles.swapWrap}>
           <View style={styles.line} />
@@ -156,6 +169,7 @@ export function UnitConverter({ bottomPadding, onEditingChange }: { bottomPaddin
           <View style={styles.line} />
         </View>
         {panel("to")}
+        {error ? <Text accessibilityRole="alert" style={styles.valueActive}>{error}</Text> : null}
       </ScrollView>
 
       {editing ? <ConversionKeypad base={inputBase} bottomPadding={bottomPadding} onToggleBase={toggleBase} onPress={keyPress} /> : null}
@@ -187,7 +201,7 @@ function ConversionKeypad({ base, bottomPadding, onToggleBase, onPress }: { base
   const styles = useStyles();
   const digits = base === 6 ? [["1", "2", "3"], ["4", "5", "."], ["±", "0"]] : [["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"], ["±", "0", "."]];
   return <View style={[styles.keypad, { paddingBottom: Math.max(spacing.md, bottomPadding) }]} testID="convert-keypad">
-    <View style={styles.keypadTop}><Text style={styles.keypadTitle}>ENTER VALUE</Text><Pressable onPress={onToggleBase} style={styles.baseButton} testID="convert-input-base-toggle"><Text style={styles.baseText}>{base === 6 ? "BASE 6 · SEXIMAL" : "BASE 10 · DECIMAL"}</Text><Ionicons name="repeat" size={16} style={styles.baseText} /></Pressable></View>
+    <View style={styles.keypadTop}><Text style={styles.keypadTitle}>ENTER VALUE</Text><Pressable onPress={onToggleBase} style={styles.baseButton} testID="convert-input-base-toggle"><Text style={styles.baseText}>{base === 6 ? "BASE 6 · SIXIMAL" : "BASE 10 · DECIMAL"}</Text><Ionicons name="repeat" size={16} style={styles.baseText} /></Pressable></View>
     <View style={styles.keysBody}><View style={styles.digitGrid}>{digits.map((row, i) => <View style={styles.keyRow} key={i}>{row.map((key) => <Pressable key={key} onPress={() => onPress(key)} style={({ pressed }) => [styles.key, pressed && styles.pressed]} accessibilityLabel={key === "±" ? "Toggle sign" : undefined} testID={`convert-key-${key === "." ? "point" : key === "±" ? "negate" : key}`}><Text style={styles.keyText}>{key}</Text></Pressable>)}</View>)}</View>
       <View style={styles.actionColumn}><Pressable style={styles.actionKey} onPress={() => onPress("back")} testID="convert-key-backspace"><Ionicons name="backspace-outline" size={25} style={styles.actionText} /></Pressable><Pressable style={styles.actionKey} onPress={() => onPress("clear")} testID="convert-key-clear"><Text style={styles.actionText}>C</Text></Pressable><Pressable style={styles.doneKey} onPress={() => onPress("done")} testID="convert-key-done"><Ionicons name="checkmark" size={26} style={styles.doneText} /><Text style={styles.doneText}>OK</Text></Pressable></View>
     </View>
@@ -204,17 +218,17 @@ function DimensionModal({ visible, selected, onClose, onSelect }: { visible: boo
 
 function UnitModal({ side, units, selected, onClose, onSelect }: { side: Side | null; units: Unit[]; selected: string; onClose: () => void; onSelect: (unit: Unit) => void }) {
   const styles = useStyles(); const { colors } = useTheme();
-  const groups: UnitGroup[] = ["Seximal", "Metric & SI", "US & Imperial", "Other"];
+  const groups: UnitGroup[] = ["Siximal", "Metric & SI", "US & Imperial", "Other"];
   return <Modal visible={side !== null} transparent animationType="slide" onRequestClose={onClose}><View style={styles.modalRoot}><Pressable style={styles.scrim} onPress={onClose} /><View style={styles.sheet}>
     <View style={styles.sheetHead}><View><Text style={styles.sheetEyebrow}>UNIT</Text><Text style={styles.sheetTitle}>Choose a unit</Text></View><Pressable style={styles.close} onPress={onClose}><Ionicons name="close" size={23} color={colors.onSurface} /></Pressable></View>
-    <ScrollView contentContainerStyle={styles.unitList}>{groups.map((group) => { const choices = units.filter((unit) => groupFor(unit) === group); if (!choices.length) return null; return <View key={group} style={styles.group}><View style={styles.groupHead}><Ionicons name={group === "Seximal" ? "sparkles" : group === "Metric & SI" ? "globe-outline" : group === "US & Imperial" ? "flag-outline" : "apps-outline"} size={17} color={colors.brandSecondary} /><Text style={styles.groupTitle}>{group}</Text></View><View style={styles.unitChips}>{choices.map((unit) => <Pressable key={unit.id} testID={`convert-${side}-unit-option-${unit.id}`} onPress={() => onSelect(unit)} style={[styles.unitChip, selected === unit.id && styles.unitChipActive]}><Text style={[styles.unitChipName, selected === unit.id && styles.unitChipNameActive]}>{unit.name}</Text><Text style={styles.unitChipSymbol}>{unit.symbol}</Text></Pressable>)}</View></View>; })}</ScrollView>
+    <ScrollView contentContainerStyle={styles.unitList}>{groups.map((group) => { const choices = units.filter((unit) => groupFor(unit) === group); if (!choices.length) return null; return <View key={group} style={styles.group}><View style={styles.groupHead}><Ionicons name={group === "Siximal" ? "sparkles" : group === "Metric & SI" ? "globe-outline" : group === "US & Imperial" ? "flag-outline" : "apps-outline"} size={17} color={colors.brandSecondary} /><Text style={styles.groupTitle}>{group}</Text></View><View style={styles.unitChips}>{choices.map((unit) => <Pressable key={unit.id} testID={`convert-${side}-unit-option-${unit.id}`} onPress={() => onSelect(unit)} style={[styles.unitChip, selected === unit.id && styles.unitChipActive]}><Text style={[styles.unitChipName, selected === unit.id && styles.unitChipNameActive]}>{unit.name}{unit.kind === "extension" ? " (app extension)" : ""}</Text><Text style={styles.unitChipSymbol}>{unit.symbol}</Text></Pressable>)}</View></View>; })}</ScrollView>
   </View></View></Modal>;
 }
 
 function PrefixModal({ side, selected, onClose, onSelect }: { side: Side | null; selected: Prefix; onClose: () => void; onSelect: (prefix: Prefix) => void }) {
   const styles = useStyles(); const { colors } = useTheme();
   return <Modal visible={side !== null} transparent animationType="slide" onRequestClose={onClose}><View style={styles.modalRoot}><Pressable style={styles.scrim} onPress={onClose} /><View style={styles.sheet}>
-    <View style={styles.sheetHead}><View><Text style={styles.sheetEyebrow}>SEXIMAL MAGNITUDE</Text><Text style={styles.sheetTitle}>Choose an order</Text></View><Pressable style={styles.close} onPress={onClose}><Ionicons name="close" size={23} color={colors.onSurface} /></Pressable></View>
+    <View style={styles.sheetHead}><View><Text style={styles.sheetEyebrow}>SIXIMAL MAGNITUDE</Text><Text style={styles.sheetTitle}>Choose an order</Text></View><Pressable style={styles.close} onPress={onClose}><Ionicons name="close" size={23} color={colors.onSurface} /></Pressable></View>
     <ScrollView contentContainerStyle={styles.prefixList}>{PREFIXES.map((prefix) => <Pressable key={prefix.power} testID={`convert-${side}-prefix-option-${prefix.power}`} onPress={() => onSelect(prefix)} style={[styles.prefixChip, selected.power === prefix.power && styles.unitChipActive]}>
       <Text style={[styles.unitChipName, selected.power === prefix.power && styles.unitChipNameActive]}>{prefix.name || "base unit"}</Text><Text style={styles.unitChipSymbol}>{prefix.label}</Text>
     </Pressable>)}</ScrollView>

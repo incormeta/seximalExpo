@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Seximal",
-  "short_name": "Seximal",
+  "name": "Siximal Studio",
+  "short_name": "Siximal Studio",
   "description": "A base-six calculator, unit converter, clock, timer and learning guide.",
   "lang": "en",
   "start_url": "/",

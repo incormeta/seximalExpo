@@ -1,0 +1,42 @@
+// Siximal HGW, Complete Edition (2026-11-26). All quantities below use SI.
+export const BASE = 6;
+export const HOUR = 3600;
+export const GRAVITY = 9.80665;
+export const WATER_DENSITY = 999.97495;
+export const WATER_SPECIFIC_HEAT = 4205;
+export const WATER_SPLITTING_ENTHALPY = 285830;
+export const FARADAY_CONSTANT = 96485.3321233100184;
+export const MOLAR_GAS_CONSTANT = 8.31446261815324;
+
+export const TICK = HOUR / BASE ** 6;
+export const PULL = GRAVITY;
+export const NAIL = PULL * TICK ** 2;
+export const TILE = NAIL ** 2;
+export const FILL = NAIL ** 3;
+export const CLUMP = WATER_DENSITY * FILL;
+export const PACE = NAIL / TICK;
+export const DRIFT = CLUMP * PACE;
+export const HEFT = CLUMP * PULL;
+export const SPARK = HEFT * NAIL;
+export const EMBER = SPARK / TICK;
+export const PRESS = HEFT / TILE;
+export const BEAT = 1 / TICK;
+export const WATER_DEGREE = SPARK / (CLUMP * WATER_SPECIFIC_HEAT);
+export const SIXIMAL_DEGREE = BASE ** 5 * WATER_DEGREE;
+export const BATCH = SPARK / (MOLAR_GAS_CONSTANT * WATER_DEGREE);
+export const TENSION = WATER_SPLITTING_ENTHALPY / (2 * FARADAY_CONSTANT);
+export const FLASH = EMBER / TENSION;
+export const ZAP = FLASH * TICK;
+export const CRIMP = TENSION / FLASH;
+export const POOL = ZAP / TENSION;
+export const COIL = CRIMP * TICK;
+export const SWEEP = TENSION * TICK;
+export const SURGE = SWEEP / TILE;
+
+export const HGW_SECOND = BASE ** 2 * TICK;
+export const HGW_MINUTE = BASE ** 4 * TICK;
+export const REACH = BASE ** 2 * NAIL;
+export const STRETCH = BASE ** 6 * NAIL;
+export const SPOON = FILL / BASE ** 2;
+export const PLOT = BASE ** 8 * TILE;
+export const FREEZING_K = 273.15;

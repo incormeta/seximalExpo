@@ -202,7 +202,7 @@ export function SeximalTimer() {
 
       {status === "idle" ? (
         <Text style={styles.endsHint} testID="timer-idle-ends-at">
-          Ends at {formatClock(nowSeximal(endDate))} seximal · {formatStandardClock(endDate)}
+          Ends at {formatClock(nowSeximal(endDate))} siximal · {formatStandardClock(endDate)}
         </Text>
       ) : null}
 

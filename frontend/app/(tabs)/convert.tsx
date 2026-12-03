@@ -3,12 +3,13 @@ import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BaseConverter } from "@/src/components/convert/base-converter";
+import { MixedConverter } from "@/src/components/convert/mixed-converter";
 import { UnitConverter } from "@/src/components/convert/unit-converter";
 import { SegmentedControl } from "@/src/components/segmented-control";
 import { usesNativeTabs } from "@/src/navigation";
 import { makeStyles, spacing } from "@/src/theme";
 
-type Mode = "units" | "bases";
+type Mode = "units" | "bases" | "mixed";
 
 export default function ConvertScreen() {
   const styles = useStyles();
@@ -27,6 +28,7 @@ export default function ConvertScreen() {
           options={[
             { value: "units", label: "Units" },
             { value: "bases", label: "Number bases" },
+            { value: "mixed", label: "Mixed units" },
           ]}
           value={mode}
           onChange={setMode}
@@ -35,6 +37,8 @@ export default function ConvertScreen() {
       </View> : null}
       {mode === "units" ? (
         <UnitConverter bottomPadding={bottomChrome} onEditingChange={setEnteringUnitValue} />
+      ) : mode === "mixed" ? (
+        <MixedConverter bottomPadding={bottomChrome} />
       ) : (
         <BaseConverter bottomPadding={bottomChrome} />
       )}
