@@ -62,7 +62,7 @@ export function SeximalStopwatch() {
           separatorColor={colors.brand}
           testID="stopwatch-elapsed"
         />
-        <Text style={styles.units}>minutes · seconds · instants</Text>
+        <Text style={styles.units}>HGW minutes · HGW seconds · ticks</Text>
       </View>
 
       <View style={styles.actions}>

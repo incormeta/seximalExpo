@@ -50,7 +50,7 @@ export default function RootLayout() {
   // instead of a blank app.
   return (
     <ErrorBoundary>
-      <Head><title>Seximal</title></Head>
+      <Head><title>Siximal Studio</title></Head>
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.surface }}>
           <KeyboardProvider>

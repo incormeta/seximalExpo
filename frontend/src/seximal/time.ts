@@ -1,14 +1,15 @@
-// Seximal time. 1 instant = 0.07716 s.
+import { HOUR, HGW_MINUTE, HGW_SECOND, TICK } from "./hgw/hgw";
+// Siximal HGW time.
 // 6^6 instants = 1 hour, 6^4 instants = 1 "new minute" (100 s), 6^2 instants = 1 "new second" (2.7̅ s).
 import { pad6 } from "./base";
 
 export const INSTANTS_PER_HOUR = 46656; // 6^6
 export const INSTANTS_PER_MINUTE = 1296; // 6^4
 export const INSTANTS_PER_SECOND = 36; // 6^2
-export const MINUTE_MS = 100_000; // 6^4 instants
-export const SECOND_MS = MINUTE_MS / 36; // 6^2 instants ≈ 2777.8 ms
-export const HOUR_MS = 3_600_000;
-export const INSTANT_MS = MINUTE_MS / INSTANTS_PER_MINUTE; // ≈ 77.16 ms
+export const MINUTE_MS = HGW_MINUTE * 1000;
+export const SECOND_MS = HGW_SECOND * 1000;
+export const HOUR_MS = HOUR * 1000;
+export const INSTANT_MS = TICK * 1000;
 
 export type SeximalTime = {
   hours: number; // 0-23
